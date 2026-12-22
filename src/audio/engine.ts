@@ -37,6 +37,8 @@ interface Voice {
   out: AudioNode[];
   released: boolean;
   dying: boolean;
+  scheduled: boolean; // started by song playback
+  start: number; // context time the note starts
 }
 
 export class PianoEngine implements SoundEngine {
@@ -117,9 +119,42 @@ export class PianoEngine implements SoundEngine {
   }
 
   noteOn(note: number, velocity: number): void {
+    if (this.loaded) this.startVoice(note, velocity, this.ctx.currentTime, false);
+  }
+
+  /** Play a note at an exact future time for a fixed length (song playback). */
+  schedule(note: number, velocity: number, when: number, duration: number): void {
     if (!this.loaded) return;
+    const t = Math.max(when, this.ctx.currentTime);
+    const v = this.startVoice(note, velocity, t, true);
+    const tau = (this.params.release / 5) * (note < 48 ? 1.6 : note < 72 ? 1.15 : 0.85);
+    if (!(this.params.dampers && note >= FIRST_UNDAMPED_NOTE)) this.fade(v, t + Math.max(0.03, duration), tau);
+    else v.released = true;
+  }
+
+  /** Silence song notes that are playing or waiting to play (pause / seek). */
+  stopScheduled(): void {
+    const t = this.ctx.currentTime;
+    for (const v of this.voices) if (v.scheduled) this.fade(v, t, 0.03, true);
+  }
+
+  /** A short metronome tick for count-ins. */
+  click(when: number, accent: boolean): void {
     const ctx = this.ctx;
-    const t = ctx.currentTime;
+    const t = Math.max(when, ctx.currentTime);
+    const osc = new OscillatorNode(ctx, { type: 'triangle', frequency: accent ? 1760 : 1320 });
+    const amp = new GainNode(ctx, { gain: 0 });
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(accent ? 0.5 : 0.32, t + 0.002);
+    amp.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    osc.connect(amp).connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.08);
+    osc.onended = () => amp.disconnect();
+  }
+
+  private startVoice(note: number, velocity: number, t: number, scheduled: boolean): Voice {
+    const ctx = this.ctx;
     const vel = clamp(velocity, 0.01, 1);
 
     // Re-striking a string that is still sounding: the hammer replaces the old vibration.
@@ -145,7 +180,7 @@ export class PianoEngine implements SoundEngine {
     const pan = new StereoPannerNode(ctx, { pan: clamp(((note - 64) / 44) * this.params.stereoWidth, -1, 1) });
 
     src.connect(brightness).connect(amp).connect(pan).connect(this.voiceBus);
-    const voice: Voice = { note, src, amp, out: [brightness, amp, pan], released: false, dying: false };
+    const voice: Voice = { note, src, amp, out: [brightness, amp, pan], released: false, dying: false, scheduled, start: t };
     src.onended = () => {
       src.disconnect();
       voice.out.forEach((n) => n.disconnect());
@@ -153,6 +188,7 @@ export class PianoEngine implements SoundEngine {
     };
     src.start(t);
     this.voices.push(voice);
+    return voice;
   }
 
   noteOff(note: number): void {
@@ -218,10 +254,19 @@ export class PianoEngine implements SoundEngine {
     return best;
   }
 
-  private fade(v: Voice, t: number, tau: number): void {
-    if (v.dying && tau >= 0.05) return;
+  private fade(v: Voice, t: number, tau: number, force = false): void {
+    if (v.dying && tau >= 0.05 && !force) return;
     v.dying = true;
     v.released = true;
+    if (v.start > t) {
+      // Not started yet: cancel it outright.
+      try {
+        v.src.stop(t);
+      } catch {
+        /* already stopped */
+      }
+      return;
+    }
     const g = v.amp.gain;
     if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(t);
     else {

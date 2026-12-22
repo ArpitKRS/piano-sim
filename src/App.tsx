@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { EditBanner } from './components/EditBanner';
+import { LearnPanel } from './components/LearnPanel';
+import { SongLibrary } from './components/SongLibrary';
 import { NowPlaying } from './components/NowPlaying';
 import { Piano } from './components/Piano';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -14,6 +16,7 @@ import { useUi } from './state/store';
 export default function App() {
   const started = useUi((s) => s.started);
   const panel = useUi((s) => s.panel);
+  const learnOpen = useUi((s) => s.learnOpen);
   const patch = useUi((s) => s.patch);
   const cleanups = useRef<(() => void)[]>([]);
 
@@ -38,9 +41,12 @@ export default function App() {
   return (
     <div className="app">
       <TopBar />
-      <main className="stage">{panel === 'settings' ? <SettingsPanel /> : <NowPlaying />}</main>
+      <main className={`stage ${learnOpen && panel !== 'settings' ? 'learning' : ''}`}>
+        {panel === 'settings' ? <SettingsPanel /> : learnOpen ? <LearnPanel /> : <NowPlaying />}
+      </main>
       <EditBanner />
       <Piano />
+      <SongLibrary />
       {!started && <StartOverlay onStart={start} />}
     </div>
   );

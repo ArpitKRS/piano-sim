@@ -117,6 +117,40 @@ export const useSettings = create<Settings & SettingsActions>()(
   ),
 );
 
+export type LearnMode = 'listen' | 'wait' | 'play';
+export type Hands = 'L' | 'R' | 'both';
+export const SPEED_MIN = 0.25;
+export const SPEED_MAX = 1.5;
+
+interface LearnPrefs {
+  mode: LearnMode;
+  hands: Hands;
+  speed: number;
+  countIn: boolean;
+}
+
+/** Song-practice preferences, remembered between visits. */
+export const useLearnPrefs = create<LearnPrefs & { set: (p: Partial<LearnPrefs>) => void }>()(
+  persist(
+    (set) => ({ mode: 'wait', hands: 'both', speed: 0.75, countIn: true, set: (p) => set(p) }),
+    {
+      name: 'ivory-learn',
+      version: 1,
+      partialize: ({ mode, hands, speed, countIn }) => ({ mode, hands, speed, countIn }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<Record<keyof LearnPrefs, unknown>>;
+        return {
+          ...current,
+          mode: p.mode === 'listen' || p.mode === 'wait' || p.mode === 'play' ? p.mode : current.mode,
+          hands: p.hands === 'L' || p.hands === 'R' || p.hands === 'both' ? p.hands : current.hands,
+          speed: typeof p.speed === 'number' ? clamp(p.speed, SPEED_MIN, SPEED_MAX) : current.speed,
+          countIn: typeof p.countIn === 'boolean' ? p.countIn : current.countIn,
+        };
+      },
+    },
+  ),
+);
+
 export interface MidiStatus {
   state: 'idle' | 'unsupported' | 'denied' | 'ready';
   devices: string[];
@@ -128,6 +162,8 @@ interface UiState {
   loadProgress: number; // 0–1
   loadError: string | null;
   panel: 'none' | 'settings';
+  learnOpen: boolean;
+  libraryOpen: boolean;
   editMode: boolean;
   selectedNote: number | null;
   midi: MidiStatus;
@@ -138,6 +174,8 @@ export const useUi = create<UiState & { patch: (p: Partial<UiState>) => void }>(
   loadProgress: 0,
   loadError: null,
   panel: 'none',
+  learnOpen: false,
+  libraryOpen: false,
   editMode: false,
   selectedNote: null,
   midi: { state: 'idle', devices: [] },

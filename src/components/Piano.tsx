@@ -1,37 +1,12 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { piano } from '../instance';
 import { bindingLabel } from '../input/keyLabels';
-import { isBlack, MIDDLE_C, noteName, PIANO_NOTES } from '../notes';
+import { MIDDLE_C, noteName } from '../notes';
+import { KEY_GEOM, KEYS } from '../pianoLayout';
+import { learn } from '../songs/session';
 import { useSettings, useUi } from '../state/store';
 
-const WHITE_NOTES = PIANO_NOTES.filter((n) => !isBlack(n));
-const WHITE_W = 100 / WHITE_NOTES.length; // % of keyboard width
-const BLACK_W = WHITE_W * 0.58;
-/** Real black keys sit off-centre: C# and F# lean left, D# and A# lean right. */
-const BLACK_OFFSET: Record<number, number> = { 1: -0.1, 3: 0.1, 6: -0.12, 8: 0, 10: 0.12 };
-
-interface KeyGeom {
-  note: number;
-  black: boolean;
-  left: number; // %
-  width: number; // %
-}
-
-const KEYS: KeyGeom[] = (() => {
-  const out: KeyGeom[] = [];
-  let whiteIndex = 0;
-  for (const note of PIANO_NOTES) {
-    if (!isBlack(note)) {
-      out.push({ note, black: false, left: whiteIndex * WHITE_W, width: WHITE_W });
-      whiteIndex++;
-    } else {
-      const left = whiteIndex * WHITE_W - BLACK_W / 2 + BLACK_OFFSET[note % 12] * WHITE_W;
-      out.push({ note, black: true, left, width: BLACK_W });
-    }
-  }
-  return out;
-})();
-const GEOM = new Map(KEYS.map((k) => [k.note, k]));
+const GEOM = KEY_GEOM;
 
 function noteFromPoint(x: number, y: number): { note: number; depth: number } | null {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-note]');
@@ -42,6 +17,7 @@ function noteFromPoint(x: number, y: number): { note: number; depth: number } | 
 
 export function Piano() {
   const { pressed } = useSyncExternalStore(piano.subscribe, piano.getSnapshot);
+  const { hint, auto, flash } = useSyncExternalStore(learn.subscribeKeys, learn.getKeys);
   const bindings = useSettings((s) => s.bindings);
   const octave = useSettings((s) => s.octave);
   const labelMode = useSettings((s) => s.labelMode);
@@ -138,7 +114,10 @@ export function Piano() {
           const cls = [
             'key',
             k.black ? 'black' : 'white',
-            pressed.has(k.note) ? 'down' : '',
+            pressed.has(k.note) || auto.has(k.note) ? 'down' : '',
+            auto.has(k.note) ? `auto-${auto.get(k.note)}` : '',
+            hint.has(k.note) ? `hint-${hint.get(k.note)}` : '',
+            flash.has(k.note) ? `flash-${flash.get(k.note)}` : '',
             selectedNote === k.note ? 'selected' : '',
             editMode && !keyLabels ? 'unbound' : '',
           ].join(' ');

@@ -1,8 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { engine, piano } from '../instance';
+import { learn } from '../songs/session';
 import { OCTAVE_MAX, OCTAVE_MIN, TRANSPOSE_LIMIT, useSettings, useUi } from '../state/store';
 
 const Icon = {
+  songs: (
+    <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>
+  ),
   pedal: (
     <svg viewBox="0 0 24 24"><path d="M4 15c3-1 5-5 8-5s5 4 8 5" /><path d="M4 18h16" /><path d="M12 10V5" /></svg>
   ),
@@ -54,7 +58,7 @@ function LevelMeter() {
 export function TopBar() {
   const { pedal } = useSyncExternalStore(piano.subscribe, piano.getSnapshot);
   const s = useSettings();
-  const { panel, editMode, midi, patch } = useUi();
+  const { panel, editMode, midi, learnOpen, patch } = useUi();
 
   const midiText =
     midi.state === 'ready' ? (midi.devices.length ? midi.devices[0] : 'No device') : midi.state === 'idle' ? 'MIDI' : midi.state === 'denied' ? 'MIDI blocked' : 'No MIDI';
@@ -112,6 +116,22 @@ export function TopBar() {
         </button>
         <Stepper label="Octave" value={s.octave} min={OCTAVE_MIN} max={OCTAVE_MAX} onStep={s.shiftOctave} hint="Shift the keyboard range — ← / →" />
         <Stepper label="Transpose" value={s.transpose} min={-TRANSPOSE_LIMIT} max={TRANSPOSE_LIMIT} onStep={s.shiftTranspose} hint="Change key in semitones — ↑ / ↓" />
+        <button
+          type="button"
+          className={`tool ${learnOpen ? 'active' : ''}`}
+          aria-pressed={learnOpen}
+          title="Learn songs with falling notes"
+          onClick={() => {
+            if (learnOpen) {
+              learn.close();
+              patch({ learnOpen: false });
+            } else if (learn.current) patch({ learnOpen: true, panel: 'none' });
+            else patch({ libraryOpen: true });
+          }}
+        >
+          {Icon.songs}
+          <span>Songs</span>
+        </button>
         <button
           type="button"
           className={`tool ${editMode ? 'active' : ''}`}

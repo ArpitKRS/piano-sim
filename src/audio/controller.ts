@@ -26,6 +26,7 @@ export class PianoController {
   private readonly sustained = new Set<number>();
   private readonly pedalSources = new Set<string>();
   private readonly listeners = new Set<() => void>();
+  private readonly pressListeners = new Set<(visual: number, sourceId: string) => void>();
   private snapshot: PianoSnapshot = { pressed: new Set(), pedal: false };
 
   constructor(private readonly engine: SoundEngine) {}
@@ -40,7 +41,14 @@ export class PianoController {
     this.sustained.delete(sounded);
     this.engine.noteOn(sounded, velocity);
     this.emit();
+    for (const fn of this.pressListeners) fn(visual, sourceId);
     return true;
+  }
+
+  /** Be told about every key press (visual note), e.g. to score song practice. */
+  onPress(fn: (visual: number, sourceId: string) => void): () => void {
+    this.pressListeners.add(fn);
+    return () => this.pressListeners.delete(fn);
   }
 
   release(sourceId: string): void {

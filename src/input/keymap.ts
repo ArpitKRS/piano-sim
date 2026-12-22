@@ -51,25 +51,29 @@ function pianoRows(whiteRow: readonly string[], blackRow: readonly string[], sta
   return out;
 }
 
+const Q_ROW = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'];
+const NUMBER_ROW = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
+const Z_ROW = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
+const HOME_ROW = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
+
 /**
- * Two-hand practice layout (the tracker/DAW layout): each hand gets a piano-shaped pair of rows, no Shift.
- * Left hand  Z X C V B N M , . /  = C3–E4, black keys on S D · G H J · L ;
- * Right hand Q W E R T Y U I O P [ ] = C4–G5, black keys on 2 3 · 5 6 7 · 9 0 · =
- * The hands overlap on C4–E4 so either can play around middle C.
+ * Two-hand practice layout: each hand gets a piano-shaped pair of rows, no Shift.
+ * Left hand  Q W E R T Y U I O P [ ] = C3–G4, black keys on 2 3 · 5 6 7 · 9 0 · =
+ * Right hand Z X C V B N M , . /     = C4–E5, black keys on S D · G H J · L ;
+ * The hands overlap on C4–G4 so either can play around middle C.
  */
 export function twoHandBindings(): Binding[] {
-  const left = pianoRows(
-    ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
-    ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'],
-    48, // C3
-  );
-  const right = pianoRows(
-    ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
-    ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
-    60, // C4
-  );
-  return [...left, ...right];
+  return [...pianoRows(Q_ROW, NUMBER_ROW, 48), ...pianoRows(Z_ROW, HOME_ROW, 60)];
 }
+
+/** The earlier two-hand layout (left hand on the Z row from C3, right hand on the Q row from C4). */
+export function legacyTwoHandBindings(): Binding[] {
+  return [...pianoRows(Z_ROW, HOME_ROW, 48), ...pianoRows(Q_ROW, NUMBER_ROW, 60)];
+}
+
+/** Whether a key sits on the number row or the Q row: the left hand's side of the two-hand layout. */
+export const isTopRowCode = (code: string): boolean =>
+  /^(Digit\d|Key[QWERTYUIOP]|BracketLeft|BracketRight|Minus|Equal|Backslash)$/.test(code);
 
 export type LayoutPreset = 'two-hand' | 'classic';
 
@@ -80,9 +84,14 @@ export const LAYOUT_PRESETS: Record<LayoutPreset, { label: string; build: () => 
 
 export const defaultBindings = twoHandBindings;
 
+const layoutKey = (list: readonly Binding[]) => list.map((b) => `${bindingId(b.code, b.shift)}=${b.note}`).sort().join(',');
+
+/** Whether these bindings are exactly the earlier two-hand layout (saved before the hands were swapped). */
+export const isLegacyTwoHand = (bindings: readonly Binding[]): boolean => layoutKey(bindings) === layoutKey(legacyTwoHandBindings());
+
 /** Which preset these bindings match exactly, or null if customised. */
 export function matchPreset(bindings: readonly Binding[]): LayoutPreset | null {
-  const key = (list: readonly Binding[]) => list.map((b) => `${bindingId(b.code, b.shift)}=${b.note}`).sort().join(',');
+  const key = layoutKey;
   const mine = key(bindings);
   for (const id of Object.keys(LAYOUT_PRESETS) as LayoutPreset[]) if (key(LAYOUT_PRESETS[id].build()) === mine) return id;
   return null;

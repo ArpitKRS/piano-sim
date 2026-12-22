@@ -110,7 +110,7 @@ export function SettingsPanel() {
           {preset === 'classic'
             ? 'Classic: one long line of white keys (1 → m), black keys with Shift. 61 keys, C2–C7.'
             : preset === 'two-hand'
-              ? 'Two-hand: left hand on Z → / with black keys on the row above, right hand on Q → ] with black keys on the number row. No Shift needed. C3–G5.'
+              ? 'Two-hand: left hand on Q → ] with black keys on the number row, right hand on Z → / with black keys on the row above. No Shift needed. C3–E5.'
               : `${s.bindings.length} keys mapped.`}{' '}
           To change a key, click <b>Edit keys</b>, pick a piano key, then press the computer key you want.
         </p>

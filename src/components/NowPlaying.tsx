@@ -61,8 +61,8 @@ export function NowPlaying() {
           </>
         ) : preset === 'two-hand' ? (
           <>
-            <div><dt><kbd>Z</kbd>…<kbd>/</kbd></dt><dd>left hand</dd></div>
-            <div><dt><kbd>Q</kbd>…<kbd>]</kbd></dt><dd>right hand</dd></div>
+            <div><dt><kbd>Q</kbd>…<kbd>]</kbd></dt><dd>left hand</dd></div>
+            <div><dt><kbd>Z</kbd>…<kbd>/</kbd></dt><dd>right hand</dd></div>
             <div><dt>row above</dt><dd>black keys</dd></div>
           </>
         ) : (

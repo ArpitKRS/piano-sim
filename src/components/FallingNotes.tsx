@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { isTopRowCode } from '../input/keymap';
 import { bindingLabel } from '../input/keyLabels';
 import { isBlack, noteName } from '../notes';
 import { KEY_GEOM } from '../pianoLayout';
@@ -8,8 +9,6 @@ import { useLearnPrefs, useSettings } from '../state/store';
 
 /** How many seconds of music are visible above the keys at 100% speed. Faster speed = faster fall. */
 const VISIBLE_SECONDS = 3.2;
-/** Number row and Q row: the right hand's side of the two-hand layout. */
-const TOP_ROWS = /^(Digit\d|Key[QWERTYUIOP]|BracketLeft|BracketRight|Minus|Equal|Backslash)$/;
 const COLORS = {
   R: { top: '#f6dfa6', bottom: '#c99a4e', text: '#3a2a10', glow: 'rgba(240, 205, 130, 0.9)' },
   L: { top: '#93e6d8', bottom: '#3c9d90', text: '#0d302b', glow: 'rgba(120, 220, 200, 0.9)' },
@@ -33,12 +32,12 @@ export function FallingNotes() {
   const octave = useSettings((s) => s.octave);
 
   // Computer-key label for each piano key and hand, shown on the falling bars. When a key is reachable from
-  // both hands' rows (around middle C), the right hand gets its top-row key and the left hand its lower-row key.
+  // both hands' rows (around middle C), the left hand gets its top-row key and the right hand its lower-row key.
   const labels = useMemo(() => {
     const map = new Map<string, string>();
     for (const b of bindings) {
       const v = b.note + octave * 12;
-      const hand = TOP_ROWS.test(b.code) ? 'R' : 'L';
+      const hand = isTopRowCode(b.code) ? 'L' : 'R';
       if (!map.has(`${hand}${v}`)) map.set(`${hand}${v}`, bindingLabel(b));
     }
     for (const b of bindings) {

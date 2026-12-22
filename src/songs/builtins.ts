@@ -3,8 +3,8 @@ import { defineSong, type Genre, type Level, type Song } from './song';
 /*
  * Built-in songs, each in three arrangements (beginner / intermediate / advanced).
  * Every note sits between C3 and C5 so a whole song fits the two-hand computer-keyboard layout:
- *   right hand C4–C5 (Q row: q … i, black keys on the number row)
- *   left hand  C3–B3 (Z row: z … m, black keys on the A row)
+ *   left hand  C3–B3 (Q row: q … u, black keys on the number row)
+ *   right hand C4–C5 (Z row: z … ,, black keys on the A row)
  * Notation: see parseVoice in song.ts.
  */
 

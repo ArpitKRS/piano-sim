@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assignBinding, buildIndex, classicBindings, clearNote, defaultBindings, findBinding, isBindableCode, lookup,
-  matchPreset, parseBindings, twoHandBindings,
+  isLegacyTwoHand, isTopRowCode, legacyTwoHandBindings, matchPreset, parseBindings, twoHandBindings,
 } from './keymap';
 
 const note = (code: string, shift = false) => findBinding(classicBindings(), code, shift)?.note;
@@ -18,25 +18,33 @@ describe('twoHandBindings (default)', () => {
     expect(buildIndex(b).size).toBe(b.length);
   });
 
-  it('left hand: Z row whites from C3, home row blacks between them', () => {
-    expect(['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'].map(twoHand))
-      .toEqual([48, 50, 52, 53, 55, 57, 59, 60, 62, 64]);
-    expect(['KeyS', 'KeyD', 'KeyG', 'KeyH', 'KeyJ', 'KeyL', 'Semicolon'].map(twoHand)).toEqual([49, 51, 54, 56, 58, 61, 63]);
-    expect(twoHand('KeyA')).toBeUndefined();
-    expect(twoHand('KeyF')).toBeUndefined(); // no black key between E and F
-  });
-
-  it('right hand: Q row whites from middle C, number row blacks between them', () => {
+  it('left hand: Q row whites from C3, number row blacks between them', () => {
     expect(['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'].map(twoHand))
-      .toEqual([60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]);
+      .toEqual([48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67]);
     expect(['Digit2', 'Digit3', 'Digit5', 'Digit6', 'Digit7', 'Digit9', 'Digit0', 'Equal'].map(twoHand))
-      .toEqual([61, 63, 66, 68, 70, 73, 75, 78]);
-    expect(twoHand('Digit4')).toBeUndefined();
+      .toEqual([49, 51, 54, 56, 58, 61, 63, 66]);
+    expect(twoHand('Digit4')).toBeUndefined(); // no black key between E and F
+    expect(['KeyQ', 'Digit2', 'KeyP'].every(isTopRowCode)).toBe(true);
   });
 
-  it('covers every semitone from C3 to G5', () => {
+  it('right hand: Z row whites from middle C, home row blacks between them', () => {
+    expect(['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'].map(twoHand))
+      .toEqual([60, 62, 64, 65, 67, 69, 71, 72, 74, 76]);
+    expect(['KeyS', 'KeyD', 'KeyG', 'KeyH', 'KeyJ', 'KeyL', 'Semicolon'].map(twoHand)).toEqual([61, 63, 66, 68, 70, 73, 75]);
+    expect(twoHand('KeyA')).toBeUndefined();
+    expect(twoHand('KeyF')).toBeUndefined();
+    expect(['KeyZ', 'KeyS', 'Comma'].some(isTopRowCode)).toBe(false);
+  });
+
+  it('covers every semitone from C3 to E5', () => {
     const notes = new Set(twoHandBindings().map((b) => b.note));
-    for (let n = 48; n <= 79; n++) expect(notes.has(n)).toBe(true);
+    for (let n = 48; n <= 76; n++) expect(notes.has(n)).toBe(true);
+  });
+
+  it('recognises the earlier layout (hands the other way round) so saved settings can be upgraded', () => {
+    expect(isLegacyTwoHand([...legacyTwoHandBindings()].reverse())).toBe(true);
+    expect(isLegacyTwoHand(twoHandBindings())).toBe(false);
+    expect(findBinding(legacyTwoHandBindings(), 'KeyZ', false)?.note).toBe(48);
   });
 });
 

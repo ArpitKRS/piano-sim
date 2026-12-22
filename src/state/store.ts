@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { defaultBindings, parseBindings, type Binding } from '../input/keymap';
+import { defaultBindings, isLegacyTwoHand, parseBindings, type Binding } from '../input/keymap';
 import { clamp } from '../notes';
 
 export type ReverbPreset = 'off' | 'room' | 'hall' | 'cathedral' | 'custom';
@@ -106,6 +106,8 @@ export const useSettings = create<Settings & SettingsActions>()(
         }
         try {
           if (saved.bindings !== undefined) next.bindings = parseBindings(saved.bindings);
+          // The two-hand layout swapped hands (left hand now on the Q row); move untouched saved layouts along with it.
+          if (isLegacyTwoHand(next.bindings)) next.bindings = defaultBindings();
         } catch {
           next.bindings = defaultBindings();
         }
